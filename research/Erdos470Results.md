@@ -15,9 +15,11 @@ Write $\sigma(n)$ for the sum of the positive divisors of $n$ and $E=\sigma(n)-2
 
 For example, consider an odd weird number of excess 14 divisible by 15, coprime to 7, and squarefree away from 3 and 5. A factor of 9, 11 or 13 would give a representation $14=9+5$, $14=11+3$ or $14=13+1$. Thus 3 occurs once and all prime factors other than 3 and 5 exceed 13. The first row forces **at least 25 such prime factors**.
 
-At $k=23$ the variable-exponent traversal visited 2,557,201 prefixes with free exponent and 1,283,686 with fixed exponent. It found zero solutions. The next case, $k=24$, is excluded modulo 3. For $k=25$ or $27$, searches restricted to $p_1\ge37$ also give zero solutions. Thus either such case would require $p_1=31$. Since $5^3\equiv1\pmod{31}$ and $5\not\equiv1\pmod{31}$, this would require $3\nmid(a+1)$, or else $31\mid\sigma(5^a)$ would contradict $E=14$.
+At $k=23$ the variable-exponent traversal visited 2,557,201 prefixes with free exponent and 1,283,686 with fixed exponent. A separate two-prime traversal visited 235,683 free-exponent nodes and 10,492,771 fixed-exponent nodes at the same rank. Both found zero solutions. The next case, $k=24$, is excluded modulo 3. For $k=25$ or $27$, searches restricted to $p_1\ge37$ also give zero solutions. Thus either such case would require $p_1=31$. Since $5^3\equiv1\pmod{31}$ and $5\not\equiv1\pmod{31}$, this would require $3\nmid(a+1)$, or else $31\mid\sigma(5^a)$ would contradict $E=14$.
 
 For the particular exponent $a=2$, two exhaustive programs rule out $n=75p_1\cdots p_k$ with excess 14 for **all $k\le34$**. Thus a witness of this form would require at least 35 distinct primes above 13. At exactly 35, the smallest would have to be 37. The fixed-seed program uses a different prime traversal and the direct-division terminal solver. It reaches 21,729 prefixes at $k=33$.
+
+This last result implies **$n>10^{84}$** for the fixed-75 family. Each added prime is $1\bmod6$, cannot be $4\bmod5$, and differs from 31. In fact, $5\mid n$ and $31\mid\sigma(75)=124$, so either violation would make a divisor of $\gcd(2n,\sigma(n))$ fail to divide 14. The 35 smallest eligible primes run from 37 through 571. `SizeBound.lean` verifies every intervening gap and checks that 75 times their product exceeds $10^{84}$.
 
 The searches target actual witnesses. The proper divisors sum to $n+E$, so a subset summing to $n$ exists exactly when its complement sums to $E$. For odd $n$, only the divisor 1 can be at most 2. In the excess-14 rows the possible divisors up to 14 form a subset of $\{1,3,5,7\}$, and no subset of it sums to 14. A solution of any of these divisor-sum equations would therefore settle the original existence question.
 
@@ -69,7 +71,7 @@ python3 variable_pair.py --seed 3 --ranks $(seq 0 24) --excess 14 --output seed3
 python3 variable_pair.py --seed 3 --ranks $(seq 0 10) --excess 2 --output seed3-E2.json
 python3 variable_pair.py --seed 21 --ranks $(seq 0 7) --excess 2 14 --output seed21.json
 python3 variable_power.py --hybrid --seed 3 --ranks $(seq 0 24) --excess 14 --output seed3-independent.json
-python3 variable_power.py --hybrid --seed 21 --ranks $(seq 0 7) --excess 2 14 --output seed21-independent.json
+python3 variable_power.py --seed 21 --ranks $(seq 0 5) --excess 2 14 --output seed21-one-prime.json
 python3 hyperbola.py --first 37 --second-min 283 --output branch37.json
 python3 construction_audit.py --first 37 --second-min 283 --output branch37-independent.json
 python3 audit.py --output eight-factor-independent.json
@@ -77,12 +79,13 @@ python3 audit.py --output eight-factor-independent.json
 
 The controls compare both pair solvers against direct enumeration, including planted primes and ordering boundaries. There are 861 single-target instances, 588 additional two-excess instances, and 5,465 planted variable-exponent cases in both signs of the limiting deficiency. Exact divisor-subset tests also recover 70 as weird and 945 as pseudoperfect.
 
-To check the Lean files, start in the extracted archive and point `cd` at the platform’s pinned Lean 4.33.1/Mathlib checkout. The axiom audit uses only `propext`, `Classical.choice` and `Quot.sound`. Lean verifies the algebra and the divisor-subset lemmas. The finite enumerations use the Python programs.
+To check the Lean files, start in the extracted archive and point `cd` at the platform’s pinned Lean 4.33.1/Mathlib checkout. The axiom audit uses only `propext`, `Classical.choice` and `Quot.sound`. Lean verifies the algebra, the 35-prime product bound and the divisor-subset lemmas. The finite enumerations use the Python programs.
 
 ```sh
 archive=$(pwd)
 cd /path/to/pinned/formal-conjectures
 lake env lean -DautoImplicit=false -o "$archive/VariablePower.olean" "$archive/VariablePower.lean"
+lake env lean -DautoImplicit=false -o "$archive/SizeBound.olean" "$archive/SizeBound.lean"
 lake env lean -DautoImplicit=false -o "$archive/DivisorIntervals.olean" "$archive/DivisorIntervals.lean"
 lake env sh -c 'export LEAN_PATH="$1:$LEAN_PATH"; lean "$1/AuditAxioms.lean"' sh "$archive"
 ```
